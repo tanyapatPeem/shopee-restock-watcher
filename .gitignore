@@ -1,0 +1,4 @@
+node_modules/
+state.json
+.shopee-cookie.local
+package-lock.json

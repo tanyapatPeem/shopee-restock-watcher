@@ -1,0 +1,67 @@
+name: Shopee restock watch
+
+# Runs a real browser (Playwright) every ~5 min to check Shopee stock and sends a
+# Telegram alert when the item is back in stock. GitHub schedules are best-effort and
+# can be delayed 5-15 min under load. Free on public repos.
+#
+# Required repo secrets (Settings > Secrets and variables > Actions):
+#   SHOPEE_COOKIE       - your logged-in shopee.co.th cookie header
+#   TELEGRAM_BOT_TOKEN  - your Telegram bot token
+#   TELEGRAM_CHAT_ID    - your Telegram chat id
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: shopee-restock
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Cache Playwright browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}
+
+      - name: Install
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: npm install --no-save playwright@^1.60.0
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Restore restock state
+        uses: actions/cache/restore@v4
+        with:
+          path: state.json
+          key: shopee-state-${{ github.run_id }}
+          restore-keys: |
+            shopee-state-
+
+      - name: Check stock
+        env:
+          SHOPEE_COOKIE: ${{ secrets.SHOPEE_COOKIE }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SHOPEE_ITEM_ID: "49113114415"
+          SHOPEE_SHOP_ID: "575939699"
+        run: node check.mjs
+
+      - name: Save restock state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: state.json
+          key: shopee-state-${{ github.run_id }}

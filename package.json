@@ -1,0 +1,13 @@
+{
+  "name": "shopee-restock-watcher",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Alerts on Telegram when a Shopee item comes back in stock.",
+  "scripts": {
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.60.0"
+  }
+}
